@@ -2,6 +2,7 @@ package com.mobilemcphost.android.ui
 
 import com.mobilemcphost.android.di.AppContainer
 import com.mobilemcphost.shared.data.LlmSettings
+import com.mobilemcphost.shared.update.UpdateCheckResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,9 @@ data class SettingsState(
     val testing: Boolean = false,
     val testResult: String? = null,
     val testError: String? = null,
+    val checkingUpdate: Boolean = false,
+    val updateResult: UpdateCheckResult? = null,
+    val currentVersion: String = "0.1.0"
 )
 
 class SettingsPresenter(private val container: AppContainer) {
@@ -51,6 +55,28 @@ class SettingsPresenter(private val container: AppContainer) {
                 _state.value = _state.value.copy(testing = false, testResult = result)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(testing = false, testError = e.message ?: e.toString())
+            }
+        }
+    }
+
+    fun checkForUpdate() {
+        _state.value = _state.value.copy(checkingUpdate = true, updateResult = null)
+        container.scope.launch {
+            try {
+                val currentVersion = _state.value.currentVersion
+                val result = container.updateClient.checkForUpdate(currentVersion)
+                _state.value = _state.value.copy(checkingUpdate = false, updateResult = result)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    checkingUpdate = false,
+                    updateResult = UpdateCheckResult(
+                        hasUpdate = false,
+                        currentVersion = _state.value.currentVersion,
+                        latestVersion = _state.value.currentVersion,
+                        downloadUrl = null,
+                        changelog = "检查失败: ${e.message}"
+                    )
+                )
             }
         }
     }

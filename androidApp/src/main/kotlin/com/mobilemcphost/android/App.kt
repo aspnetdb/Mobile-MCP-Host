@@ -1,18 +1,27 @@
 package com.mobilemcphost.android
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,12 +37,58 @@ import com.mobilemcphost.android.ui.SettingsScreen
 import com.mobilemcphost.android.ui.ToolsPresenter
 import com.mobilemcphost.android.ui.ToolsScreen
 import com.mobilemcphost.android.ui.theme.AppTheme
-import androidx.compose.runtime.remember
+import com.mobilemcphost.shared.update.UpdateCheckResult
 
 private val TOP_LEVEL_ROUTES = setOf("sessions", "servers", "settings")
 
 @Composable
 fun App(container: AppContainer) {
+    val context = LocalContext.current
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+
+    // Check for updates on startup
+    LaunchedEffect(Unit) {
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val versionName = packageInfo.versionName ?: "0.0.0"
+        val result = container.updateClient.checkForUpdate(versionName)
+        if (result.hasUpdate) {
+            updateResult = result
+        }
+    }
+
+    // Update dialog
+    updateResult?.let { result ->
+        AlertDialog(
+            onDismissRequest = { if (!result.forced) updateResult = null },
+            title = { Text("发现新版本 ${result.latestVersion}") },
+            text = {
+                Text(
+                    buildString {
+                        if (!result.changelog.isNullOrBlank()) {
+                            append(result.changelog)
+                            append("\n\n")
+                        }
+                        append("当前版本：${result.currentVersion}")
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    result.downloadUrl?.let { url ->
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        context.startActivity(intent)
+                    }
+                    if (!result.forced) updateResult = null
+                }) {
+                    Text("立即下载")
+                }
+            },
+            dismissButton = if (!result.forced) {
+                { TextButton(onClick = { updateResult = null }) { Text("稍后") } }
+            } else null,
+        )
+    }
+
     AppTheme {
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()

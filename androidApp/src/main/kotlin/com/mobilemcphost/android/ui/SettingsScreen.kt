@@ -1,5 +1,7 @@
 package com.mobilemcphost.android.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -29,6 +34,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(presenter: SettingsPresenter) {
     val state by presenter.state.collectAsState()
     val settings = state.settings
+    val context = LocalContext.current
 
     Column(
         Modifier
@@ -118,8 +124,83 @@ fun SettingsScreen(presenter: SettingsPresenter) {
             Text("✗ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
+        // Update check section
+        Text("软件更新", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = { presenter.checkForUpdate() },
+                enabled = !state.checkingUpdate
+            ) { Text("检查更新") }
+            if (state.checkingUpdate) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            }
+        }
+
+        state.updateResult?.let { result ->
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (result.hasUpdate) 
+                        MaterialTheme.colorScheme.secondaryContainer 
+                    else 
+                        MaterialTheme.colorScheme.surfaceVariant
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (result.hasUpdate) {
+                        Text(
+                            "✓ 发现新版本",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            "当前版本: ${result.currentVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            "最新版本: ${result.latestVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        result.downloadUrl?.let { url ->
+                            Button(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    context.startActivity(intent)
+                                },
+                                modifier = Modifier.padding(top = 8.dp)
+                            ) {
+                                Text("下载更新")
+                            }
+                        }
+                    } else {
+                        Text(
+                            "✓ 已是最新版本",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "当前版本: ${result.currentVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    result.changelog?.let { changelog ->
+                        Text(
+                            changelog,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         Text(
-            "关于 — Mobile MCP Host v0.1.0\n" +
+            "关于 — Mobile MCP Host v${state.currentVersion}\n" +
                 "手机上的 MCP Host：连接多个远端 Streamable HTTP MCP 服务，" +
                 "由 LLM Agent 自主编排工具完成任务。无内置模型、无订阅，全程 BYOK。",
             style = MaterialTheme.typography.bodySmall,

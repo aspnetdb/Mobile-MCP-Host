@@ -11,6 +11,7 @@ import com.mobilemcphost.shared.data.Repositories
 import com.mobilemcphost.shared.db.AppDatabase
 import com.mobilemcphost.shared.llm.OpenAiCompatClient
 import com.mobilemcphost.shared.mcp.McpHostManager
+import com.mobilemcphost.shared.update.UpdateClient
 import com.mobilemcphost.shared.util.createPlatformHttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
     val mcpManager = McpHostManager(httpClient, scope)
     val llmClient = OpenAiCompatClient(httpClient)
     val orchestrator = AgentOrchestrator(repos, mcpManager, llmClient)
+    val updateClient = UpdateClient(httpClient)
 
     val sessions = SessionsPresenter(this)
     val servers = ServersPresenter(this)
