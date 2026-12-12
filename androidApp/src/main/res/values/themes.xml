@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark-first: the app UI is always dark (Compose darkColorScheme). -->
+    <style name="Theme.MobileMcpHost" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101318</item>
+        <item name="android:statusBarColor">#101318</item>
+        <item name="android:navigationBarColor">#101318</item>
+    </style>
+</resources>
