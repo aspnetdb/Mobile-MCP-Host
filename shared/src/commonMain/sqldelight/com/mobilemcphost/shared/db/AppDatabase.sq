@@ -1,0 +1,135 @@
+-- Mobile MCP Host local database schema (SQLDelight)
+
+CREATE TABLE llmConfig (
+    id INTEGER NOT NULL PRIMARY KEY,
+    baseUrl TEXT NOT NULL,
+    apiKey TEXT NOT NULL,
+    model TEXT NOT NULL,
+    systemPrompt TEXT NOT NULL,
+    temperature REAL NOT NULL,
+    maxTurns INTEGER NOT NULL
+);
+
+CREATE TABLE mcpServer (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    headersJson TEXT NOT NULL,
+    bearerToken TEXT NOT NULL,
+    enabled INTEGER NOT NULL,
+    createdAt TEXT NOT NULL
+);
+
+CREATE TABLE toolApproval (
+    serverId TEXT NOT NULL,
+    toolName TEXT NOT NULL,
+    needsApproval INTEGER NOT NULL,
+    PRIMARY KEY (serverId, toolName)
+);
+
+CREATE TABLE chatSession (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+);
+
+CREATE TABLE sessionServer (
+    sessionId TEXT NOT NULL,
+    serverId TEXT NOT NULL,
+    PRIMARY KEY (sessionId, serverId)
+);
+
+CREATE TABLE message (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    sessionId TEXT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    toolCallsJson TEXT,
+    toolCallId TEXT,
+    toolName TEXT,
+    isError INTEGER NOT NULL DEFAULT 0,
+    createdAt TEXT NOT NULL
+);
+
+getLlmConfig:
+SELECT * FROM llmConfig WHERE id = 1;
+
+upsertLlmConfig:
+INSERT OR REPLACE INTO llmConfig(id, baseUrl, apiKey, model, systemPrompt, temperature, maxTurns)
+VALUES (1, ?, ?, ?, ?, ?, ?);
+
+getAllServers:
+SELECT * FROM mcpServer ORDER BY createdAt ASC;
+
+getServerById:
+SELECT * FROM mcpServer WHERE id = ?;
+
+insertServer:
+INSERT INTO mcpServer(id, name, url, headersJson, bearerToken, enabled, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateServer:
+UPDATE mcpServer SET name = ?, url = ?, headersJson = ?, bearerToken = ? WHERE id = ?;
+
+setServerEnabled:
+UPDATE mcpServer SET enabled = ? WHERE id = ?;
+
+deleteServer:
+DELETE FROM mcpServer WHERE id = ?;
+
+upsertApproval:
+INSERT OR REPLACE INTO toolApproval(serverId, toolName, needsApproval)
+VALUES (?, ?, ?);
+
+getApprovalsForServer:
+SELECT * FROM toolApproval WHERE serverId = ?;
+
+deleteApprovalsForServer:
+DELETE FROM toolApproval WHERE serverId = ?;
+
+getAllSessions:
+SELECT * FROM chatSession ORDER BY updatedAt DESC;
+
+getSessionById:
+SELECT * FROM chatSession WHERE id = ?;
+
+insertSession:
+INSERT INTO chatSession(id, title, createdAt, updatedAt)
+VALUES (?, ?, ?, ?);
+
+renameSession:
+UPDATE chatSession SET title = ?, updatedAt = ? WHERE id = ?;
+
+touchSession:
+UPDATE chatSession SET updatedAt = ? WHERE id = ?;
+
+deleteSession:
+DELETE FROM chatSession WHERE id = ?;
+
+bindServer:
+INSERT OR IGNORE INTO sessionServer(sessionId, serverId) VALUES (?, ?);
+
+unbindServer:
+DELETE FROM sessionServer WHERE sessionId = ? AND serverId = ?;
+
+boundServerIds:
+SELECT serverId FROM sessionServer WHERE sessionId = ?;
+
+serversForSession:
+SELECT mcpServer.* FROM mcpServer
+JOIN sessionServer ON mcpServer.id = sessionServer.serverId
+WHERE sessionServer.sessionId = ?;
+
+deleteBindingsForSession:
+DELETE FROM sessionServer WHERE sessionId = ?;
+
+insertMessage:
+INSERT INTO message(sessionId, role, content, toolCallsJson, toolCallId, toolName, isError, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+messagesForSession:
+SELECT * FROM message WHERE sessionId = ? ORDER BY id ASC;
+
+deleteMessagesForSession:
+DELETE FROM message WHERE sessionId = ?;
