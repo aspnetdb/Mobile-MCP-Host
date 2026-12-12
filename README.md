@@ -138,6 +138,11 @@ debugging — use HTTPS for production endpoints.
 
 ## Roadmap
 
+- **Bot Adapter layer** — extend the `ToolProvider` abstraction (currently
+  wrapping MCP servers) to also wrap cloud bots (Grok, OpenAI, Claude, …) so
+  their function tools appear alongside MCP tools in the same agent loop,
+  with the same per-tool approval and session-binding UX. Design doc:
+  [`docs/bot-adapter-design.md`](docs/bot-adapter-design.md).
 - MCP OAuth 2.1 authorization flow
 - `sampling/createMessage` support
 - iOS app on the shared KMP core
