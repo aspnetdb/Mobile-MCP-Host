@@ -17,6 +17,7 @@ data class VersionInfo(
     val pinned: List<String> = emptyList(),
     val updated_at: String,
     val download_url: String? = null,
+    val download_url_zip: String? = null,
     val changelog: String? = null,
     val version_code: Long? = null
 )
@@ -29,6 +30,7 @@ data class UpdateCheckResult(
     val currentVersion: String,
     val latestVersion: String,
     val downloadUrl: String?,
+    val downloadUrlZip: String?,
     val changelog: String?,
     val forced: Boolean = false
 )
@@ -61,9 +63,13 @@ class UpdateClient(
                 currentBuildId != latestBuildId && isVersionNewer(currentBuildId, latestBuildId)
             }
             
-            // 使用 latest.json 中的 download_url，如果没有则构建默认 URL
+            // 构建下载 URL
             val downloadUrl = if (hasUpdate) {
                 versionInfo.download_url ?: "$ossBaseUrl/v${versionInfo.latest}/Mobile-MCP-Host-v${versionInfo.latest}-debug.apk"
+            } else null
+            
+            val downloadUrlZip = if (hasUpdate) {
+                versionInfo.download_url_zip ?: "$ossBaseUrl/v${versionInfo.latest}/Mobile-MCP-Host-v${versionInfo.latest}-debug.zip"
             } else null
             
             UpdateCheckResult(
@@ -71,6 +77,7 @@ class UpdateClient(
                 currentVersion = currentVersion,
                 latestVersion = versionInfo.latest,
                 downloadUrl = downloadUrl,
+                downloadUrlZip = downloadUrlZip,
                 changelog = versionInfo.changelog
             )
         } catch (e: Exception) {
@@ -79,6 +86,7 @@ class UpdateClient(
                 currentVersion = currentVersion,
                 latestVersion = currentVersion,
                 downloadUrl = null,
+                downloadUrlZip = null,
                 changelog = null
             )
         }

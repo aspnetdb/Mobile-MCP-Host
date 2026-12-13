@@ -2,42 +2,27 @@ package com.mobilemcphost.android
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mobilemcphost.android.di.AppContainer
-import com.mobilemcphost.android.ui.ChatScreen
-import com.mobilemcphost.android.ui.ServerEditPresenter
-import com.mobilemcphost.android.ui.ServerEditScreen
-import com.mobilemcphost.android.ui.ServersScreen
-import com.mobilemcphost.android.ui.SessionsScreen
-import com.mobilemcphost.android.ui.SettingsScreen
-import com.mobilemcphost.android.ui.ToolsPresenter
-import com.mobilemcphost.android.ui.ToolsScreen
+import com.mobilemcphost.android.ui.*
 import com.mobilemcphost.android.ui.theme.AppTheme
+import com.mobilemcphost.android.update.UpdateDownloader
 import com.mobilemcphost.shared.update.UpdateCheckResult
+import kotlinx.coroutines.launch
 
 private val TOP_LEVEL_ROUTES = setOf("sessions", "servers", "settings")
 
@@ -45,6 +30,11 @@ private val TOP_LEVEL_ROUTES = setOf("sessions", "servers", "settings")
 fun App(container: AppContainer) {
     val context = LocalContext.current
     var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var showDownloadDialog by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf(0) }
+    var isDownloading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val downloader = remember { UpdateDownloader(context) }
 
     // Check for updates on startup
     LaunchedEffect(Unit) {
@@ -58,35 +48,80 @@ fun App(container: AppContainer) {
 
     // Update dialog
     updateResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { if (!result.forced) updateResult = null },
-            title = { Text("发现新版本 ${result.latestVersion}") },
-            text = {
-                Text(
-                    buildString {
-                        if (!result.changelog.isNullOrBlank()) {
-                            append(result.changelog)
-                            append("\n\n")
+        if (showDownloadDialog) {
+            // Download progress dialog
+            AlertDialog(
+                onDismissRequest = { if (!result.forced) showDownloadDialog = false },
+                title = { Text("正在下载更新") },
+                text = {
+                    Column {
+                        Text("版本 ${result.latestVersion}")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { downloadProgress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("$downloadProgress%")
+                    }
+                },
+                confirmButton = {},
+            )
+        } else {
+            // Update available dialog
+            AlertDialog(
+                onDismissRequest = { if (!result.forced) updateResult = null },
+                title = { Text("发现新版本 ${result.latestVersion}") },
+                text = {
+                    Text(
+                        buildString {
+                            if (!result.changelog.isNullOrBlank()) {
+                                append(result.changelog)
+                                append("\n\n")
+                            }
+                            append("当前版本：${result.currentVersion}")
                         }
-                        append("当前版本：${result.currentVersion}")
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDownloadDialog = true
+                        isDownloading = true
+                        scope.launch {
+                            // Try ZIP download first
+                            val zipUrl = result.downloadUrlZip
+                            if (zipUrl != null) {
+                                val apkFile = downloader.downloadAndExtractApk(
+                                    url = zipUrl,
+                                    onProgress = { progress -> downloadProgress = progress }
+                                )
+                                if (apkFile != null) {
+                                    downloader.installApk(apkFile)
+                                    isDownloading = false
+                                    showDownloadDialog = false
+                                    if (!result.forced) updateResult = null
+                                    return@launch
+                                }
+                            }
+                            
+                            // Fallback to APK download via browser
+                            result.downloadUrl?.let { url ->
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                context.startActivity(intent)
+                            }
+                            isDownloading = false
+                            showDownloadDialog = false
+                            if (!result.forced) updateResult = null
+                        }
+                    }) {
+                        Text("立即下载")
                     }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    result.downloadUrl?.let { url ->
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        context.startActivity(intent)
-                    }
-                    if (!result.forced) updateResult = null
-                }) {
-                    Text("立即下载")
-                }
-            },
-            dismissButton = if (!result.forced) {
-                { TextButton(onClick = { updateResult = null }) { Text("稍后") } }
-            } else null,
-        )
+                },
+                dismissButton = if (!result.forced) {
+                    { TextButton(onClick = { updateResult = null }) { Text("稍后") } }
+                } else null,
+            )
+        }
     }
 
     AppTheme {
