@@ -74,6 +74,7 @@ class SettingsPresenter(private val container: AppContainer) {
                         currentVersion = _state.value.currentVersion,
                         latestVersion = _state.value.currentVersion,
                         downloadUrl = null,
+                        downloadUrlZip = null,
                         changelog = "检查失败: ${e.message}"
                     )
                 )
