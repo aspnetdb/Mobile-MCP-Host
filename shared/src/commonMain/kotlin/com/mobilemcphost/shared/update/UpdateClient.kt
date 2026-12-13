@@ -36,7 +36,7 @@ data class UpdateCheckResult(
  */
 class UpdateClient(
     private val httpClient: HttpClient,
-    private val ossBaseUrl: String = "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host"
+    private val ossBaseUrl: String = "https://dev-harness.oss-cn-hangzhou.aliyuncs.com/codes/mobile-mcp-host"
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 

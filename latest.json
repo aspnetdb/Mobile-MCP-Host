@@ -6,6 +6,6 @@
   "stable": null,
   "pinned": [],
   "updated_at": "2026-12-12T20:06:00Z",
-  "download_url": "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host/v0.1.0/Mobile-MCP-Host-v0.1.0-debug.apk",
+  "download_url": "https://dev-harness.oss-cn-hangzhou.aliyuncs.com/codes/mobile-mcp-host/v0.1.0/Mobile-MCP-Host-v0.1.0-debug.apk",
   "changelog": "v0.1.0 初始版本：MCP 管理面板、Agent 对话、BYOK LLM 配置、per-tool 审批、自动更新检查"
 }
