@@ -15,7 +15,10 @@ data class VersionInfo(
     val latest: String,
     val stable: String?,
     val pinned: List<String> = emptyList(),
-    val updated_at: String
+    val updated_at: String,
+    val download_url: String? = null,
+    val changelog: String? = null,
+    val version_code: Long? = null
 )
 
 /**
@@ -43,22 +46,32 @@ class UpdateClient(
     /**
      * Check for updates by fetching latest.json from OSS
      */
-    suspend fun checkForUpdate(currentVersion: String): UpdateCheckResult {
+    suspend fun checkForUpdate(currentVersion: String, currentVersionCode: Long = 0): UpdateCheckResult {
         return try {
             val latestJson = httpClient.get("$ossBaseUrl/latest.json").bodyAsText()
             val versionInfo = json.decodeFromString(VersionInfo.serializer(), latestJson)
             
-            val currentBuildId = extractBuildId(currentVersion)
-            val latestBuildId = versionInfo.latest
+            // 优先使用 version_code 比较（整数比较更可靠）
+            val hasUpdate = if (versionInfo.version_code != null && currentVersionCode > 0) {
+                versionInfo.version_code > currentVersionCode
+            } else {
+                // 回退到字符串比较
+                val currentBuildId = extractBuildId(currentVersion)
+                val latestBuildId = versionInfo.latest
+                currentBuildId != latestBuildId && isVersionNewer(currentBuildId, latestBuildId)
+            }
             
-            val hasUpdate = currentBuildId != latestBuildId && isVersionNewer(currentBuildId, latestBuildId)
+            // 使用 latest.json 中的 download_url，如果没有则构建默认 URL
+            val downloadUrl = if (hasUpdate) {
+                versionInfo.download_url ?: "$ossBaseUrl/v${versionInfo.latest}/Mobile-MCP-Host-v${versionInfo.latest}-debug.apk"
+            } else null
             
             UpdateCheckResult(
                 hasUpdate = hasUpdate,
                 currentVersion = currentVersion,
-                latestVersion = latestBuildId,
-                downloadUrl = if (hasUpdate) "$ossBaseUrl/builds/$latestBuildId/Mobile-MCP-Host-v0.1.0-release.apk" else null,
-                changelog = null // Could fetch CHANGELOG.md if needed
+                latestVersion = versionInfo.latest,
+                downloadUrl = downloadUrl,
+                changelog = versionInfo.changelog
             )
         } catch (e: Exception) {
             UpdateCheckResult(
