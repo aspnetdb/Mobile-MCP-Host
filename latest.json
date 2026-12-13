@@ -1,12 +1,11 @@
 {
   "product": "mobile-mcp-host",
-  "latest": "20261212-200600-50bbb3f",
+  "latest": "0.1.0",
   "version_name": "0.1.0",
-  "version_code": 2,
+  "version_code": 1,
   "stable": null,
   "pinned": [],
-  "updated_at": "2026-12-12T20:06:00Z",
-  "download_url": "https://dev-harness.oss-cn-hangzhou.aliyuncs.com/codes/mobile-mcp-host/v0.1.0/Mobile-MCP-Host-v0.1.0-debug.apk",
-  "changelog": "Initial release with auto-update support",
-  "note": "APK download requires custom domain (CNAME) due to Alibaba Cloud OSS policy"
+  "updated_at": "2026-12-13T02:00:00Z",
+  "download_url": "https://github.com/aspnetdb/Mobile-MCP-Host/releases/download/v0.1.0/androidApp-debug.apk",
+  "changelog": "Initial release with auto-update support"
 }
