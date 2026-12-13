@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mobilemcphost.shared.mcp.McpConfigParser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +55,7 @@ fun ServerEditScreen(
 ) {
     val state by presenter.state.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showJsonImportDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.saved, state.deleted) {
         if (state.saved || state.deleted) onDone()
@@ -90,6 +93,15 @@ fun ServerEditScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // JSON Import Button
+            OutlinedButton(
+                onClick = { showJsonImportDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  从 JSON 导入配置")
+            }
+
             OutlinedTextField(
                 value = state.name,
                 onValueChange = { presenter.patch { copy(name = it) } },
@@ -189,6 +201,30 @@ fun ServerEditScreen(
             },
         )
     }
+
+    if (showJsonImportDialog) {
+        JsonImportDialog(
+            onDismiss = { showJsonImportDialog = false },
+            onImport = { jsonText ->
+                val result = McpConfigParser.parse(jsonText)
+                if (result.servers.isNotEmpty()) {
+                    val server = result.servers.first()
+                    presenter.patch {
+                        copy(
+                            name = server.name,
+                            url = server.url,
+                            bearerToken = server.bearerToken,
+                            headers = server.headers.map { (k, v) -> HeaderPair(k, v) },
+                        )
+                    }
+                    showJsonImportDialog = false
+                    null
+                } else {
+                    result.errors.firstOrNull() ?: "未找到有效的服务器配置"
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -224,4 +260,72 @@ private fun TestResultCard(result: com.mobilemcphost.shared.mcp.ConnectionTestRe
             }
         }
     }
+}
+
+@Composable
+private fun JsonImportDialog(
+    onDismiss: () -> Unit,
+    onImport: (String) -> String?,
+) {
+    var jsonText by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("从 JSON 导入") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "粘贴 MCP 服务器配置 JSON，支持以下格式：",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    """{
+  "mcpServers": {
+    "server-name": {
+      "url": "https://...",
+      "headers": { "Authorization": "Bearer xxx" }
+    }
+  }
+}""",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = jsonText,
+                    onValueChange = {
+                        jsonText = it
+                        errorMessage = null
+                    },
+                    label = { Text("JSON 配置") },
+                    placeholder = { Text("粘贴 JSON 到这里...") },
+                    minLines = 8,
+                    maxLines = 12,
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                )
+                errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val error = onImport(jsonText)
+                if (error != null) {
+                    errorMessage = error
+                } else {
+                    onDismiss()
+                }
+            }) {
+                Text("导入")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
 }
