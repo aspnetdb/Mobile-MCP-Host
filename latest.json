@@ -7,6 +7,6 @@
   "pinned": [],
   "updated_at": "2026-12-13T03:00:00Z",
   "download_url": "https://github.com/aspnetdb/Mobile-MCP-Host/releases/download/v0.1.0/mcp-host-v0.1.0.apk",
-  "download_url_zip": "https://dev-harness.oss-cn-hangzhou.aliyuncs.com/codes/mobile-mcp-host/v0.1.0/mcp-host-v0.1.0.zip",
+  "download_url_zip": "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host/v0.1.0/mcp-host-v0.1.0.zip",
   "changelog": "v0.1.0: JSON config import, auto-update, MCP management, agent conversation"
 }

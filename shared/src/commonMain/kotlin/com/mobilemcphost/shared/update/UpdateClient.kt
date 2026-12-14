@@ -41,7 +41,7 @@ data class UpdateCheckResult(
  */
 class UpdateClient(
     private val httpClient: HttpClient,
-    private val ossBaseUrl: String = "https://dev-harness.oss-cn-hangzhou.aliyuncs.com/codes/mobile-mcp-host"
+    private val ossBaseUrl: String = "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host"
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -65,11 +65,11 @@ class UpdateClient(
             
             // 构建下载 URL
             val downloadUrl = if (hasUpdate) {
-                versionInfo.download_url ?: "$ossBaseUrl/v${versionInfo.latest}/Mobile-MCP-Host-v${versionInfo.latest}-debug.apk"
+                versionInfo.download_url ?: "$ossBaseUrl/v${versionInfo.latest}/mcp-host-v${versionInfo.latest}.apk"
             } else null
             
             val downloadUrlZip = if (hasUpdate) {
-                versionInfo.download_url_zip ?: "$ossBaseUrl/v${versionInfo.latest}/Mobile-MCP-Host-v${versionInfo.latest}-debug.zip"
+                versionInfo.download_url_zip ?: "$ossBaseUrl/v${versionInfo.latest}/mcp-host-v${versionInfo.latest}.zip"
             } else null
             
             UpdateCheckResult(
