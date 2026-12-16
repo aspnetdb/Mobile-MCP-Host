@@ -28,6 +28,15 @@ class OpenAiCompatClient(private val httpClient: HttpClient) {
         encodeDefaults = false
     }
 
+    companion object {
+        /** Remove control characters, trim whitespace from API keys. */
+        fun sanitizeApiKey(key: String): String {
+            return key
+                .replace(Regex("[\\x00-\\x1F\\x7F]"), "") // Remove control characters
+                .trim()
+        }
+    }
+
     /** Accepts bases with or without `/v1`, and full `/chat/completions` URLs. */
     internal fun endpoint(settings: LlmSettings): String {
         val base = settings.baseUrl.trim().trimEnd('/')
@@ -63,7 +72,7 @@ class OpenAiCompatClient(private val httpClient: HttpClient) {
 
         httpClient.preparePost(endpoint(settings)) {
             contentType(ContentType.Application.Json)
-            header(HttpHeaders.Authorization, "Bearer ${settings.apiKey}")
+            header(HttpHeaders.Authorization, "Bearer ${sanitizeApiKey(settings.apiKey)}")
             header(HttpHeaders.Accept, "text/event-stream")
             setBody(body)
         }.execute { response ->
@@ -113,7 +122,7 @@ class OpenAiCompatClient(private val httpClient: HttpClient) {
         )
         val response = httpClient.post(endpoint(settings)) {
             contentType(ContentType.Application.Json)
-            header(HttpHeaders.Authorization, "Bearer ${settings.apiKey}")
+            header(HttpHeaders.Authorization, "Bearer ${sanitizeApiKey(settings.apiKey)}")
             setBody(json.encodeToString(ChatRequest.serializer(), request))
         }
         val text = response.bodyAsText()

@@ -15,9 +15,18 @@ data class ServerConfig(
     fun effectiveHeaders(): Map<String, String> {
         val map = LinkedHashMap(headers)
         if (bearerToken.isNotBlank() && map.keys.none { it.equals("Authorization", ignoreCase = true) }) {
-            map["Authorization"] = "Bearer $bearerToken"
+            map["Authorization"] = "Bearer ${sanitizeHeaderValue(bearerToken)}"
         }
         return map
+    }
+
+    companion object {
+        /** Remove control characters, trim whitespace from header values. */
+        fun sanitizeHeaderValue(value: String): String {
+            return value
+                .replace(Regex("[\\x00-\\x1F\\x7F]"), "") // Remove control characters
+                .trim()
+        }
     }
 }
 

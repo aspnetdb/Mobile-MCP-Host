@@ -109,10 +109,11 @@ object McpConfigParser {
         if (headersObj != null) {
             for ((key, value) in headersObj) {
                 val strValue = (value as? JsonPrimitive)?.contentOrNull ?: continue
-                if (key.equals("Authorization", ignoreCase = true) && strValue.startsWith("Bearer ", ignoreCase = true)) {
-                    bearerToken = strValue.removePrefix("Bearer ").removePrefix("bearer ")
+                val sanitized = strValue.replace(Regex("[\\x00-\\x1F\\x7F]"), "").trim()
+                if (key.equals("Authorization", ignoreCase = true) && sanitized.startsWith("Bearer ", ignoreCase = true)) {
+                    bearerToken = sanitized.removePrefix("Bearer ").removePrefix("bearer ")
                 } else {
-                    headers[key] = strValue
+                    headers[key] = sanitized
                 }
             }
         }
@@ -121,7 +122,7 @@ object McpConfigParser {
         if (bearerToken.isEmpty()) {
             val token = (obj["token"] as? JsonPrimitive)?.contentOrNull
                 ?: (obj["bearerToken"] as? JsonPrimitive)?.contentOrNull
-            if (token != null) bearerToken = token
+            if (token != null) bearerToken = token.replace(Regex("[\\x00-\\x1F\\x7F]"), "").trim()
         }
 
         return ParsedServer(
