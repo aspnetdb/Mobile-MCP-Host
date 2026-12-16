@@ -1,12 +1,12 @@
 {
   "product": "mobile-mcp-host",
-  "latest": "0.1.1",
-  "version_name": "0.1.1",
-  "version_code": 2,
+  "latest": "0.1.2",
+  "version_name": "0.1.2",
+  "version_code": 3,
   "stable": null,
   "pinned": [],
-  "updated_at": "2026-12-16T09:21:00Z",
-  "download_url": "https://github.com/aspnetdb/Mobile-MCP-Host/releases/download/v0.1.1/mcp-host-v0.1.1.apk",
-  "download_url_zip": "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host/v0.1.1/mcp-host-v0.1.1.zip",
-  "changelog": "v0.1.1: Fix Bearer token illegal character error (sanitize control chars), US OSS bucket for faster downloads"
+  "updated_at": "2026-12-16T10:02:00Z",
+  "download_url": "https://github.com/aspnetdb/Mobile-MCP-Host/releases/download/v0.1.2/mcp-host-v0.1.2.apk",
+  "download_url_zip": "https://out-of-work.oss-us-east-1.aliyuncs.com/codes/mobile-mcp-host/v0.1.2/mcp-host-v0.1.2.zip",
+  "changelog": "v0.1.2: Auto-load models from /models endpoint, model picker dropdown, Bearer token sanitization fix"
 }

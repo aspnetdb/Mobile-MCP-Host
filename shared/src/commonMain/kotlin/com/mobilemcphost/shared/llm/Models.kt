@@ -107,6 +107,20 @@ data class ChatResponseFull(
     val error: ErrorBody? = null,
 )
 
+// ---- models list ----
+
+@Serializable
+data class LlmModel(
+    val id: String,
+    val created: Long? = null,
+    val ownedBy: String? = null,
+)
+
+@Serializable
+data class ModelsListResponse(
+    val data: List<LlmModel> = emptyList(),
+)
+
 data class LlmTurnResult(
     val content: String,
     val toolCalls: List<ToolCall>,

@@ -2,6 +2,7 @@ package com.mobilemcphost.android.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,6 +45,7 @@ import com.mobilemcphost.android.update.UpdateDownloader
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(presenter: SettingsPresenter) {
     val state by presenter.state.collectAsState()
@@ -82,14 +88,81 @@ fun SettingsScreen(presenter: SettingsPresenter) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = settings.model,
-            onValueChange = { v -> presenter.update { it.copy(model = v) } },
-            label = { Text("模型名 *") },
-            supportingText = { Text("例如 qwen-plus、deepseek-chat") },
-            singleLine = true,
+
+        // Model picker with auto-load
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.availableModels.isNotEmpty()) {
+                // Dropdown menu for models
+                var expanded by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    OutlinedTextField(
+                        value = settings.model,
+                        onValueChange = { v -> presenter.update { it.copy(model = v) } },
+                        label = { Text("模型名 *") },
+                        readOnly = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                    ) {
+                        state.availableModels.forEach { model ->
+                            DropdownMenuItem(
+                                text = { Text(model.id, style = MaterialTheme.typography.bodySmall) },
+                                onClick = {
+                                    presenter.update { it.copy(model = model.id) }
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+            } else {
+                OutlinedTextField(
+                    value = settings.model,
+                    onValueChange = { v -> presenter.update { it.copy(model = v) } },
+                    label = { Text("模型名 *") },
+                    supportingText = { Text("例如 qwen-plus、deepseek-chat") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            OutlinedButton(
+                onClick = { presenter.loadModels() },
+                enabled = !state.loadingModels,
+            ) {
+                if (state.loadingModels) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("加载模型")
+                }
+            }
+        }
+        if (state.modelsError != null) {
+            Text(
+                "✗ ${state.modelsError}",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (state.availableModels.isNotEmpty()) {
+            Text(
+                "已加载 ${state.availableModels.size} 个模型",
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         OutlinedTextField(
             value = settings.systemPrompt,
             onValueChange = { v -> presenter.update { it.copy(systemPrompt = v) } },

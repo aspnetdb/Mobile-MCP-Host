@@ -2,6 +2,7 @@ package com.mobilemcphost.android.ui
 
 import com.mobilemcphost.android.di.AppContainer
 import com.mobilemcphost.shared.data.LlmSettings
+import com.mobilemcphost.shared.llm.LlmModel
 import com.mobilemcphost.shared.update.UpdateCheckResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,10 @@ data class SettingsState(
     val testError: String? = null,
     val checkingUpdate: Boolean = false,
     val updateResult: UpdateCheckResult? = null,
-    val currentVersion: String = "0.1.0"
+    val currentVersion: String = "0.1.1",
+    val loadingModels: Boolean = false,
+    val availableModels: List<LlmModel> = emptyList(),
+    val modelsError: String? = null,
 )
 
 class SettingsPresenter(private val container: AppContainer) {
@@ -55,6 +59,23 @@ class SettingsPresenter(private val container: AppContainer) {
                 _state.value = _state.value.copy(testing = false, testResult = result)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(testing = false, testError = e.message ?: e.toString())
+            }
+        }
+    }
+
+    fun loadModels() {
+        val current = _state.value.settings
+        if (current.baseUrl.isBlank() || current.apiKey.isBlank()) {
+            _state.value = _state.value.copy(modelsError = "请先填写 Base URL 和 API Key")
+            return
+        }
+        _state.value = _state.value.copy(loadingModels = true, modelsError = null)
+        container.scope.launch {
+            try {
+                val models = container.llmClient.listModels(current)
+                _state.value = _state.value.copy(loadingModels = false, availableModels = models)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(loadingModels = false, modelsError = e.message ?: e.toString())
             }
         }
     }

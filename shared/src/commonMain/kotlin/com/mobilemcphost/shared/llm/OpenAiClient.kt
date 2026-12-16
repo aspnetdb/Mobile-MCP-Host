@@ -2,6 +2,7 @@ package com.mobilemcphost.shared.llm
 
 import com.mobilemcphost.shared.data.LlmSettings
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
@@ -132,6 +133,27 @@ class OpenAiCompatClient(private val httpClient: HttpClient) {
         val parsed = runCatching { json.decodeFromString(ChatResponseFull.serializer(), text) }.getOrNull()
         parsed?.error?.message?.let { throw LlmException(it) }
         return "OK — ${settings.model} responded"
+    }
+
+    /**
+     * Fetch available models from the /models endpoint.
+     * Returns a list of model IDs. Supports both text and image models.
+     */
+    suspend fun listModels(settings: LlmSettings): List<LlmModel> {
+        val base = settings.baseUrl.trim().trimEnd('/')
+        val modelsUrl = when {
+            base.endsWith("/v1") -> "$base/models"
+            else -> "$base/v1/models"
+        }
+        val response = httpClient.get(modelsUrl) {
+            header(HttpHeaders.Authorization, "Bearer ${sanitizeApiKey(settings.apiKey)}")
+        }
+        val text = response.bodyAsText()
+        if (!response.status.isSuccess()) {
+            throw LlmException("Models HTTP ${response.status.value}: ${text.take(500)}")
+        }
+        val parsed = runCatching { json.decodeFromString(ModelsListResponse.serializer(), text) }.getOrNull()
+        return parsed?.data ?: emptyList()
     }
 
     private class ToolCallAccumulator {
